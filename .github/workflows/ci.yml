@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel superseded pull-request runs only; every run on main finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  library:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest installed Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -E '/Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)"
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: swift build (warnings as errors, library, tool and tests)
+        run: swift build -Xswiftc -warnings-as-errors && swift build --build-tests -Xswiftc -warnings-as-errors
+      - name: swift test
+        run: swift test
+      - name: The ledger tool on the Examples folder (exact exit codes)
+        run: |
+          expect_exit() {
+            want="$1"; shift
+            set +e; "$@"; got=$?; set -e
+            if [ "$got" -ne "$want" ]; then echo "expected exit $want, got $got: $*"; exit 1; fi
+          }
+          swift build --product ledger
+          L=.build/debug/ledger
+          expect_exit 0 $L digest --file Examples/DECISIONS.md
+          expect_exit 0 $L check-restatement --file Examples/DECISIONS.md --restatement Examples/restatement-from-digest.txt
+          expect_exit 1 $L check-restatement --file Examples/DECISIONS.md --restatement Examples/restatement-after-compaction.txt
+          expect_exit 0 $L lint-handoff --file Examples/DECISIONS.md --handoff Examples/handoff-phase-2-fixed.md
+          expect_exit 1 $L lint-handoff --file Examples/DECISIONS.md --handoff Examples/handoff-phase-2-draft.md
+          expect_exit 2 $L digest --file Examples/missing.md
+          # What the hook sees when `git show` fails: empty input must not print an empty digest.
+          expect_exit 2 sh -c 'printf "" | .build/debug/ledger digest --file -'
+
+  demo-on-simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    needs: library
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest installed Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -E '/Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)"
+      - name: Toolchain and Simulator runtimes
+        run: xcodebuild -version && xcrun simctl list runtimes available
+      - name: Build the demo, launch all three screens on iOS Simulator, take screenshots
+        run: SHOTS="$RUNNER_TEMP/screenshots" bash Scripts/simulator-run.sh Debug
+      - name: Upload screenshots and build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-screenshots
+          path: |
+            ${{ runner.temp }}/screenshots
+            build-xcodebuild.log
+          if-no-files-found: ignore

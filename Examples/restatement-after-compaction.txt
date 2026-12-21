@@ -1,0 +1,4 @@
+Before I edit CheckoutViewModel, the constraints I'm working under:
+- D-001: PaymentsKit stays free of UIKit.
+- D-002: CheckoutService's public API stays source-compatible.
+- Amounts are Double, per D-003.

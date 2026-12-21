@@ -1,0 +1,6 @@
+Before I edit CheckoutViewModel, the constraints I'm working under:
+- D-001: PaymentsKit stays free of UIKit.
+- D-002: CheckoutService's public API stays source-compatible until 5.0.
+- D-006: no network call from a view model's init, so the load moves to .task.
+- Amounts are Int64 minor units with a currency code (D-005).
+- Not moving the cart to TCA (D-004).

@@ -125,7 +125,7 @@ For the v1.0.0 release commit:
 - **Ledger tool:** the CI tool step (exact exit codes on `Examples/`, including exit 2 for empty input) passes locally.
 - **Simulator:** `Scripts/simulator-run.sh` built the demo and opened all three screens on a fresh iPhone 18 Pro / iOS 27.3 simulator; the screenshots are in `Demo/Screenshots/`.
 - **CI:** GitHub Actions (Xcode 26.6 / Swift 6.3.3) runs the library job and the Simulator job; the release was tagged only after both passed on this commit.
-- **Live compaction test:** Claude Code 2.1.351, model Haiku, the sample ledger in a scratch repo, one run. The test conversation never mentioned a decision. After a manual compaction, the transcript showed the `SessionStart` hook with the `compact` matcher adding the digest. With file tools turned off, Claude restated all six in-force IDs and `ledger restate` said PROCEED (exit 0). A control session without the hook cited no IDs and the check said HOLD (exit 1). One run on one model is a demonstration, not a measurement.
+- **Live compaction test:** Claude Code 2.1.351, model Haiku, the sample ledger in a scratch repo, one run. The test conversation never mentioned a decision. After a manual compaction, the transcript showed the `SessionStart` hook with the `compact` matcher adding the digest. With file tools turned off, Claude restated all six in-force IDs and `ledger check-restatement` said PROCEED (exit 0). A control session without the hook cited no IDs and the check said HOLD (exit 1). One run on one model is a demonstration, not a measurement.
 
 ## Limits
 

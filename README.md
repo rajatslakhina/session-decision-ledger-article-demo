@@ -2,7 +2,7 @@
 
 A small Swift package and command-line tool that keeps a long coding-agent session's decisions in a file. A hook prints them back into Claude Code's context after each compaction (tested live; see Verification status), and two checks flag a decision that was dropped.
 
-By Rajat S. Lakhina, engineering lead for iOS and AI-assisted development. Article: (added after publish)
+By Rajat S. Lakhina, engineering lead for iOS and AI-assisted development. Article: [Claude Code Is Moving Compaction to Near 400K. Give Your Agent’s Decisions IDs.](https://medium.com/@er.rajatlakhina/claude-code-is-moving-compaction-to-near-400k-give-your-agents-decisions-ids-e537265f83db)
 
 Claude Code 2.1.334 (1 December 2026) changed auto-compact's per-model auto setting "to near 400K on most current 1M models" ([changelog](https://code.claude.com/docs/en/changelog); "rolling out; on now with third-party providers or telemetry off"). On `auto` at 400K, "compaction runs at about 367K tokens", or "later in some cases" ([model configuration](https://code.claude.com/docs/en/model-config)). The summary "keeps your requests and key code snippets, but detailed instructions from early in the conversation may be lost" ([How Claude Code works](https://code.claude.com/docs/en/how-claude-code-works)). This repo is the demo for an article about planning long sessions around that.
 
@@ -36,7 +36,7 @@ Why: it matched the legacy API.
 
 Kinds are `constraint`, `decision` and `ruled-out`. IDs compare by number, so `D-6` and `D-006` are the same ID. Inside an entry, only `Why:`, `Check:` and `Status:` lines are read; other lines are notes. Any other heading (`# Title`, `## Notes`) ends the entry. Fenced code blocks (```` ``` ```` or `~~~`, closed by the same character at least as many times, as in CommonMark) are skipped, so a fenced example of the format can't create or change an entry. An indented, unfenced example, or one inside an HTML comment, would be read. The parser fails closed: a fence that never closes, or a heading that names a decision in the wrong shape (`### D-007 …`, `## d-007`, `## D–007` with an en dash, `## D007`), is an error, because skipping it would silently drop an entry. A UTF-8 byte-order mark at the start of the file is ignored.
 
-Requirements: declared minimum Swift 6.0 tools (Xcode 16), iOS 17 and macOS 14 for the package, iOS 18 for the demo app. Built and tested only with Xcode 27.3 / Swift 6.4.4; older toolchains are untested.
+Requirements: declared minimum Swift 6.0 tools (Xcode 16), iOS 17 and macOS 14 for the package, iOS 18 for the demo app. Built and tested locally with Xcode 27.3 / Swift 6.4.4, and in CI with Xcode 26.6 / Swift 6.3.3; older toolchains are untested.
 
 ## How to run it
 
@@ -117,7 +117,15 @@ This follows the "Re-inject context after compaction" example in Anthropic's [ho
 
 ## Verification status
 
-(Replaced at release with the results for the released commit: clean build, tests, mutation run, Simulator run and CI, plus the live compaction test: Claude Code 2.1.351, model Haiku, the sample ledger in a scratch repo, one run, with a no-hook control; the test conversation never mentioned a decision.)
+For the v1.0.0 release commit:
+
+- **Build:** `swift build` and `swift build --build-tests` with warnings as errors, clean, on Xcode 27.3 / Swift 6.4.4 (macOS).
+- **Tests:** 98 tests in 7 suites pass (`swift test`).
+- **Mutation run:** `Scripts/mutation-test.py` killed 75 of 75 mutants.
+- **Ledger tool:** the CI tool step (exact exit codes on `Examples/`, including exit 2 for empty input) passes locally.
+- **Simulator:** `Scripts/simulator-run.sh` built the demo and opened all three screens on a fresh iPhone 18 Pro / iOS 27.3 simulator; the screenshots are in `Demo/Screenshots/`.
+- **CI:** GitHub Actions (Xcode 26.6 / Swift 6.3.3) runs the library job and the Simulator job; the release was tagged only after both passed on this commit.
+- **Live compaction test:** Claude Code 2.1.351, model Haiku, the sample ledger in a scratch repo, one run. The test conversation never mentioned a decision. After a manual compaction, the transcript showed the `SessionStart` hook with the `compact` matcher adding the digest. With file tools turned off, Claude restated all six in-force IDs and `ledger restate` said PROCEED (exit 0). A control session without the hook cited no IDs and the check said HOLD (exit 1). One run on one model is a demonstration, not a measurement.
 
 ## Limits
 
